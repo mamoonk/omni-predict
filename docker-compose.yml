@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://user:pass@postgres:5432/stocksdb
+    depends_on:
+      - postgres
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+
+  streamlit:
+    build: .
+    command: streamlit run src/streamlit_app/dashboard.py --server.port=8501 --server.address=0.0.0.0
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      API_BASE_URL: http://api:8000
+      DATABASE_URL: postgresql://user:pass@postgres:5432/stocksdb
+    depends_on:
+      - api
+    volumes:
+      - ./models:/app/models
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: stocksdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
